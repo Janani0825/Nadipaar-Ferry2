@@ -9,14 +9,36 @@
  */
 export function readQuery(search) {
   // TODO
-  return null;
+  const params = new URLSearchParams(search);
+
+  const keys = ['from', 'to', 'date', 'time'];
+
+  if (!keys.some((key) => params.has(key))) {
+    return null;
+  }
+
+  return {
+    from: params.get('from') || '',
+    to: params.get('to') || '',
+    date: params.get('date') || '',
+    time: params.get('time') || ''
+  }
 }
 
 /**
  * Build the search string, always in the order from, to, date, time:
  * {from:"BHG", to:"KTG", date:"2027-01-15", time:"07:00"} -> "?from=BHG&to=KTG&date=2027-01-15&time=07:00"
  */
+
 export function toSearch(query) {
-  // TODO
-  return '';
+  const params = new URLSearchParams();
+
+  params.set('from', query.from || '');
+  params.set('to', query.to || '');
+  params.set('date', query.date || '');
+  params.set('time', query.time || '');
+
+  return `?${params.toString().replace(/%3A/gi, ':')}`;
 }
+
+

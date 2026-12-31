@@ -1,29 +1,56 @@
 // calendar.js - which services and trips run on a date.
 // Read rules R3 and R5 in docs/planner-rules.md before you change anything here.
 
-/** Monday = 0, Tuesday = 1 ... Sunday = 6, for a "YYYY-MM-DD" date. */
+
+/** Monday = 0, Tuesday = 1 ... Sunday = 6. */
 export function weekdayIndex(dateStr) {
-  return new Date(dateStr).getDay();
+  const [year, month, day] = dateStr.split('-').map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return (weekday + 6) % 7;
 }
 
 /** The ids of the services that run on dateStr, as a Set. */
 export function activeServices(network, dateStr) {
   const i = weekdayIndex(dateStr);
   const active = new Set();
+
   for (const service of network.services) {
-    if (service.days[i] === 1) active.add(service.id);
+    if (service.days[i] === 1) {
+      active.add(service.id);
+    }
   }
+
+  const exception = (network.service_exceptions || [])
+    .find((item) => item.date === dateStr);
+
+  if (exception) {
+    for (const serviceId of exception.remove || []) {
+      active.delete(serviceId);
+    }
+
+    for (const serviceId of exception.add || []) {
+      active.add(serviceId);
+    }
+  }
+
   return active;
 }
 
-/** true if an alert of type "cancellation" cancels this trip on this date. */
+/** True if an alert cancels this trip on this date. */
 export function isCancelled(alerts, tripId, dateStr) {
-  // TODO
-  return false;
+  return (alerts.alerts || []).some((alert) =>
+    alert.type === 'cancellation' &&
+    (alert.trip_ids || []).includes(tripId) &&
+    (alert.dates || []).includes(dateStr)
+  );
 }
 
-/** true if the jetty is closed on this date ("from" and "to" are both inclusive). */
+/** True if a jetty is closed on this date, including both endpoints. */
 export function isJettyClosed(alerts, jettyCode, dateStr) {
-  // TODO
-  return false;
+  return (alerts.alerts || []).some((alert) =>
+    alert.type === 'jetty_closed' &&
+    alert.jetty === jettyCode &&
+    alert.from <= dateStr &&
+    dateStr <= alert.to
+  );
 }

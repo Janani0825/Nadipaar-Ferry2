@@ -4,24 +4,27 @@
 
 /** "07:05" -> 425, "24:10" -> 1450 */
 export function toMinutes(hhmm) {
-  const d = new Date(`1970-01-01T${hhmm}:00`);
-  return d.getHours() * 60 + d.getMinutes();
+  const [hours, minutes] = hhmm.split(':').map(Number);
+  return hours * 60 + minutes;
 }
 
 /** 425 -> "07:05", 1450 -> "24:10" (keep hours past 24) */
 export function fromMinutes(total) {
-  const h = Math.floor(total / 60) % 24;
+  const h = Math.floor(total / 60);
   const m = total % 60;
-  return `${h}:${m}`;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 /** For people: "07:05" -> "07:05", "24:10" -> "00:10 (next day)" */
 export function displayTime(hhmm) {
-  // TODO: rule U4 in docs/ui-requirements.md
-  return hhmm;
-}
+  const total = toMinutes(hhmm);
+  const hours = Math.floor(total / 60);
+  const minutes = total % 60;
 
-/** Minutes from a to b, both "HH:MM". */
-export function minutesBetween(a, b) {
-  return toMinutes(b) - toMinutes(a);
+  if (hours < 24) {
+    return fromMinutes(total);
+  }
+
+  const nextDayHours = hours % 24;
+  return `${String(nextDayHours).padStart(2, '0')}:${String(minutes).padStart(2, '0')} (next day)`;
 }
